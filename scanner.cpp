@@ -189,45 +189,6 @@ static const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
 };
 
 
-// descriptive token names corresponding to each TokenID
-static const string TOKEN_NAMES[] = {
-    "EOFtk",
-    "IDtk",
-    "GOtk",
-    "OGtk",
-    "IFtk",
-    "FItk",
-    "LOOPtk",
-    "POOLtk",
-    "VARtk",
-    "INtk",
-    "OUTtk",
-    "FUNCtk",
-    "RETtk",
-    "INTtk",
-    "LEtk",
-    "LTtk",
-    "GEtk",
-    "GTtk",
-    "EQtk",
-    "EQEQtk",
-    "NEQtk",
-    "CARETtk",
-    "PERCENTtk",
-    "ASTERISKtk",
-    "MINUStk",
-    "PLUStk",
-    "COLtk",
-    "SEMICOLtk",
-    "LPARENtk",
-    "RPARENtk",
-    "LBRACEtk",
-    "RBRACEtk",
-    "LBRACKETtk",
-    "RBRACKETtk"
-};
-
-
 /* peekNextChar:
  * Helper function used by scanner to examine the next character from a given
  * input file without consuming it. Skips comments while preserving newlines.
@@ -389,7 +350,7 @@ static void processError(int errorState, string currentInstance, int lookaheadCh
  * instance, and line number upon reaching a final state.
  * Reports lexical errors and terminates execution for invalid input.
  */
-static Token scanner(ifstream& inputFile) {
+Token scanner(ifstream& inputFile) {
     
     // track current line number from input file
     static int currentLine = 1;
@@ -483,7 +444,7 @@ void testScanner(ifstream& inputFile) {
         Token token = scanner(inputFile);
 
         // display token information
-        cout << TOKEN_NAMES[token.tokenID] << " ('" << token.tokenInstance << "', line " << token.lineNum << ")" << endl;
+        cout << tokenName(token.tokenID) << " ('" << token.tokenInstance << "', line " << token.lineNum << ")" << endl;
 
         // stop when reaching EOF
         if (token.tokenID == EOFtk)

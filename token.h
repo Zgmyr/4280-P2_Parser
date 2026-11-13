@@ -71,4 +71,6 @@ struct Token {
     int lineNum;
 };
 
+std::string tokenName(TokenID);
+
 #endif

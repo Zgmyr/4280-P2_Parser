@@ -18,6 +18,8 @@
 #include <cstdio>
 #include "token.h"
 
+Token scanner(std::ifstream&);
+
 void testScanner(std::ifstream&);
 
 #endif

@@ -23,6 +23,7 @@
 #include <fstream>
 #include <cstdlib>
 #include "scanner.h"
+#include "parser.h"
 
 using namespace std;
 
@@ -79,6 +80,7 @@ int main(int argc, char* argv[]) {
 	}
 
     // call parser() to build tree
+    parser(inputFile);
 
     // call testTree() to display with preorder traversal
 

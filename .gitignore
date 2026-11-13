@@ -7,5 +7,3 @@ tmp_input.fs26s2
 
 # VS Code (keep build/debug configurations)
 .vscode/*
-!.vscode/tasks.json
-!.vscode/launch.json
