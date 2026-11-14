@@ -287,41 +287,349 @@ static void in(ifstream& inputFile) {
     return;
 }
 
+/* out:
+ * Implements <out> -> out <exp>
+ * FIRST(<out>) = {OUTtk}
+ */
 static void out(ifstream& inputFile) {
+    // predict next token 'out'
+    if (tk.tokenID != OUTtk)
+        parserError(tk, OUTtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // process <exp>
+    exp(inputFile);
+
+    // done, explicit return
     return;
 }
 
+/* cond:
+ * Implements <cond> -> if ( <exp> <rel> <exp> ) <stat> fi
+ * FIRST(<cond>) = {IFtk}
+ */
 static void cond(ifstream& inputFile) {
+    // predict next token 'if'
+    if (tk.tokenID != IFtk)
+        parserError(tk, IFtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+    
+    // predict next token '('
+    if (tk.tokenID != LPARENtk)
+        parserError(tk, LPARENtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+    
+    // process <exp>
+    exp(inputFile);
+    
+    // proces <rel>
+    rel(inputFile);
+    
+    // process <exp>
+    exp(inputFile);
+    
+    // predict next token ')'
+    if (tk.tokenID != RPARENtk)
+        parserError(tk, RPARENtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // process <stat>
+    stat(inputFile);
+
+    // predict next token 'fi'
+    if (tk.tokenID != FItk)
+        parserError(tk, FItk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+    
+    // done, explicit return
     return;
 }
 
+/* iter:
+ * Implements <iter> -> loop <stat> ( <exp> <rel> <exp> ) pool
+ * FIRST(<iter>) = {LOOPtk}
+ */
 static void iter(ifstream& inputFile) {
+    // predict next token 'loop'
+    if (tk.tokenID != LOOPtk)
+        parserError(tk, LOOPtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // process <stat>
+    stat(inputFile);
+
+    // predict next token '('
+    if (tk.tokenID != LPARENtk)
+        parserError(tk, LPARENtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // process <exp>
+    exp(inputFile);
+
+    // process <rel>
+    rel(inputFile);
+
+    // process <exp>
+    exp(inputFile);
+
+    // predict next token ')'
+    if (tk.tokenID != RPARENtk)
+        parserError(tk, RPARENtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // predict next token 'pool'
+    if (tk.tokenID != POOLtk)
+        parserError(tk, POOLtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // done, explicit return
     return;
 }
 
+/* assign:
+ * Implements <assign> -> var identifier = <exp>
+ * FIRST(<assign>) = {VARtk}
+ */
 static void assign(ifstream& inputFile) {
+    // predict next token 'var'
+    if (tk.tokenID != VARtk)
+        parserError(tk, VARtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // predict next token 'identifier'
+    if (tk.tokenID != IDtk)
+        parserError(tk, IDtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // predict next token '='
+    if (tk.tokenID != EQtk)
+        parserError(tk, EQtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // process <exp>
+    exp(inputFile);
+
+    // done, explicit return
     return;
 }
 
+/* rel:
+ * Implements <rel> -> .le | .lt | .ge | .gt | == | !=
+ * FIRST(<rel>) = {LEtk, LTtk, GEtk, GTtk, EQEQtk, NEQtk}
+ */
 static void rel(ifstream& inputFile) {
-    return;
+    switch (tk.tokenID) {
+        // predict <rel> -> .le
+        case LEtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <rel> -> .lt
+        case LTtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <rel> -> .ge
+        case GEtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <rel> -> .gt
+        case GTtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+        
+        // predict <rel> -> ==
+        case EQEQtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <rel> -> !=
+        case NEQtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+
+            // done, explicit return
+            return;
+        
+        // syntax error for no match, terminate program
+        default:
+            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
+            parserError(tk, LEtk);
+    }
 }
 
+/* exp:
+ * Implements <exp> -> <M> * <exp> | <M>
+ * FIRST(<exp>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ */
 static void exp(ifstream& inputFile) {
+    // process <M>
+    M(inputFile);
+
+    // predict <exp> -> <M> * <exp>
+    if (tk.tokenID == ASTERISKtk) {
+        // consume and get next token from scanner
+        tk = scanner(inputFile);
+
+        // process <exp>
+        exp(inputFile);
+
+        // done, explicit return
+        return;
+    }
+
+    // done on <exp> -> <M>, explicit return
     return;
 }
 
+/* M:
+ * Implements <M> -> <N> + <M> | <N> - <M> | <N>
+ * FIRST(<M>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ */
 static void M(ifstream& inputFile) {
+    // process <N>
+    N(inputFile);
+
+    // predict <M> -> <N> + <M>
+    if (tk.tokenID == PLUStk) {
+        // consume and get next token from scanner
+        tk = scanner(inputFile);
+
+        // process <M>
+        M(inputFile);
+
+        // done, explicit return
+        return;
+    }
+    // predict <M> -> <N> - <M>
+    else if (tk.tokenID == MINUStk) {
+        // consume and get next token from scanner
+        tk = scanner(inputFile);
+
+        // process <M>
+        M(inputFile);
+
+        // done, explicit return
+        return;
+    }
+    
+    // done on <M> -> <N>, explicit return
     return;
 }
 
+/* N:
+ * Implements <N> -> - <N> | <R>
+ * FIRST(<N>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ */
 static void N(ifstream& inputFile) {
-    return;
+    // predict <N> -> - <N>
+    if (tk.tokenID == MINUStk) {
+        // consume and get next token from scanner
+        tk = scanner(inputFile);
+
+        // process <N>
+        N(inputFile);
+
+        // done, explicit return
+        return;
+    }
+    // predict <N> -> <R>
+    else {
+        // process <R>
+        R(inputFile);
+
+        // done, explicit return
+        return;
+    }
 }
 
+/* R:
+ * Implements <R> -> ( <exp> ) | identifier | integer
+ * FIRST(<R>) = {LPARENtk, IDtk, INTtk}
+ */
 static void R(ifstream& inputFile) {
-    return;
+    switch (tk.tokenID) {
+        // predict <R> -> ( <exp> )
+        case LPARENtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+    
+            // process <exp>
+            exp(inputFile);
+    
+            // predict next token ')'
+            if (tk.tokenID != RPARENtk)
+                parserError(tk, RPARENtk);
+            
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+    
+            // done, explicit return
+            return;
+            
+        // predict <R> -> identifier
+        case IDtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+    
+            // done, explicit return
+            return;
+        
+        // predict <R> -> integer
+        case INTtk:
+            // consume and get next token from scanner
+            tk = scanner(inputFile);
+    
+            // done, explicit return
+            return;
+         
+        // syntax error for no match, terminate program
+        default:
+            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
+            parserError(tk, LPARENtk);
+    }
 }
+
 
 /* PARSE TREE INTERFACE (used by main.cpp for displaying parse tree) */
 
