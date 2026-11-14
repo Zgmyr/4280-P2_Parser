@@ -30,6 +30,7 @@
 #include "parser.h"
 #include "scanner.h"
 #include <cstdlib>
+#include <vector>
 
 
 using namespace std;
@@ -54,9 +55,9 @@ static void N(ifstream&);
 static void R(ifstream&);
 
 /* parserError:
- * Helper function used by parser and nonterminal functions to report syntax errors.
- * Displays the received token's class, instance, and line number, along with the
- * expected TokenID, then terminates program execution.
+ * Reports a syntax error when a single TokenID is expected.
+ * Displays the received token's class, instance, and line number,
+ * along with the expected TokenID, then terminates execution.
  */
 static void parserError(Token tk, TokenID expectedTk) {
 
@@ -65,6 +66,31 @@ static void parserError(Token tk, TokenID expectedTk) {
     cout << tokenName(tk.tokenID) << " received ('" << tk.tokenInstance << "', line "
         << tk.lineNum << "), " << tokenName(expectedTk) << " expected\n";
     
+    exit(1);
+}
+
+/* parserError:
+ * Overload for syntax errors where multiple TokenIDs are expected.
+ * Displays the received token's class, instance, and line number,
+ * followed by all expected TokenIDs, then terminates execution.
+ */
+static void parserError(Token tk, const vector<TokenID>& expectedTks) {
+
+    cout << "PARSER ERROR: ";
+
+    cout << tokenName(tk.tokenID) << " received ('" << tk.tokenInstance << "', line "
+        << tk.lineNum << "), expected one of {";
+    
+    // print each expected token from the given vector
+    for (size_t i = 0; i < expectedTks.size(); i++) {
+        cout << tokenName(expectedTks[i]);
+        
+        if (i + 1 < expectedTks.size())
+            cout << ", ";
+    }
+
+    cout << "}\n";
+
     exit(1);
 }
 
@@ -259,8 +285,7 @@ static void stat(ifstream& inputFile) {
         
         // syntax error for no match, terminate program
         default:
-            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
-            parserError(tk, INtk);
+            parserError(tk, {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk});
     }
 }
 
@@ -493,8 +518,7 @@ static void rel(ifstream& inputFile) {
         
         // syntax error for no match, terminate program
         default:
-            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
-            parserError(tk, LEtk);
+            parserError(tk, {LEtk, LTtk, GEtk, GTtk, EQEQtk, NEQtk});
     }
 }
 
@@ -625,8 +649,7 @@ static void R(ifstream& inputFile) {
          
         // syntax error for no match, terminate program
         default:
-            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
-            parserError(tk, LPARENtk);
+            parserError(tk, {LPARENtk, IDtk, INTtk});
     }
 }
 
