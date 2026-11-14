@@ -40,7 +40,18 @@ static Token tk;
 static void program(ifstream&);
 static void vars(ifstream&);
 static void block(ifstream&);
-
+static void stats(ifstream&);
+static void stat(ifstream&);
+static void in(ifstream&);
+static void out(ifstream&);
+static void cond(ifstream&);
+static void iter(ifstream&);
+static void assign(ifstream&);
+static void rel(ifstream&);
+static void exp(ifstream&);
+static void M(ifstream&);
+static void N(ifstream&);
+static void R(ifstream&);
 
 /* parserError:
  * Helper function used by parser and nonterminal functions to report syntax errors.
@@ -138,11 +149,179 @@ static void vars(ifstream& inputFile) {
     return;
 }
 
-// WIP
+/* block:
+ * Implements <block> -> go <vars> <stats> og
+ * FIRST(<block>) = {GOtk}
+ */
 static void block(ifstream& inputFile) {
+    // predict next token 'go'
+    if (tk.tokenID != GOtk)
+        parserError(tk, GOtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+    
+    // process <vars>
+    vars(inputFile);
+
+    // process <stats>
+    stats(inputFile);
+
+    // predict next token 'og'
+    if (tk.tokenID != OGtk)
+        parserError(tk, OGtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // done, explicit return
     return;
 }
 
+/* stats:
+ * Implements <stats> -> <stat> | <stat> ; <stats>, using implicit left factoring
+ * FIRST(<stats>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
+ */
+static void stats(ifstream& inputFile) {
+    // process <stat>
+    stat(inputFile);
+
+    // predict <stats> -> <stat> ; <stats>
+    if (tk.tokenID == SEMICOLtk) {
+        // consume and get next token from scanner
+        tk = scanner(inputFile);
+
+        // process <stats>
+        stats(inputFile);
+
+        // done, explicit return
+        return;
+    }
+    
+    // done on <stats> -> <stat>, explicit return
+    return;
+}
+
+/* stat:
+ * Implements <stat> -> <in> | <out> | <block> | <cond> | <iter> | <assign>
+ * FIRST(<stat>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
+ */
+static void stat(ifstream& inputFile) {
+    switch (tk.tokenID) {
+        // predict <stat> -> <in>
+        case INtk:
+            // process <in>
+            in(inputFile);
+            
+            // done, explicit return
+            return;
+
+        // predict <stat> -> <out>
+        case OUTtk:
+            // process <out>
+            out(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <stat> -> <block>
+        case GOtk:
+            // process <block>
+            block(inputFile);
+            
+            // done, explicit return
+            return;
+            
+        // predict <stat> -> <cond>
+        case IFtk:
+            // process <cond>
+            cond(inputFile);
+
+            // done, explicit return
+            return;
+            
+        // predict <stat> -> <iter>
+        case LOOPtk:
+            // process <iter>
+            iter(inputFile);
+            
+            // done, explicit return
+            return;
+            
+        // predict <stat> -> <assign>
+        case VARtk:
+            // process <assign>
+            assign(inputFile);
+            
+            // done, explicit return
+            return;
+            
+        
+        // syntax error for no match, terminate program
+        default:
+            // *** OVERLOAD FUNCTION NEEDED, MULTIPLE TOKENS CAN BE EXPECTED ***
+            parserError(tk, INtk);
+    }
+}
+
+/* in:
+ * Implements <in> -> in identifier
+ * FIRST(<in>) = {INtk}
+ */
+static void in(ifstream& inputFile) {
+    // predict next token 'in'
+    if (tk.tokenID != INtk)
+        parserError(tk, INtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+    
+    // predict next token 'identifier'
+    if (tk.tokenID != IDtk)
+        parserError(tk, IDtk);
+    
+    // consume and get next token from scanner
+    tk = scanner(inputFile);
+
+    // done, explicit return
+    return;
+}
+
+static void out(ifstream& inputFile) {
+    return;
+}
+
+static void cond(ifstream& inputFile) {
+    return;
+}
+
+static void iter(ifstream& inputFile) {
+    return;
+}
+
+static void assign(ifstream& inputFile) {
+    return;
+}
+
+static void rel(ifstream& inputFile) {
+    return;
+}
+
+static void exp(ifstream& inputFile) {
+    return;
+}
+
+static void M(ifstream& inputFile) {
+    return;
+}
+
+static void N(ifstream& inputFile) {
+    return;
+}
+
+static void R(ifstream& inputFile) {
+    return;
+}
 
 /* PARSE TREE INTERFACE (used by main.cpp for displaying parse tree) */
 
