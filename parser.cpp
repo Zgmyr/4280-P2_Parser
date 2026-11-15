@@ -94,6 +94,15 @@ static void parserError(Token tk, const vector<TokenID>& expectedTks) {
     exit(1);
 }
 
+
+/* getNode:
+ * Helper function that dynamically allocates a parse-tree node,
+ * initializes its label, and returns a pointer to the new node.
+ */
+static node_t* getNode(const string& nonterminal_label) {
+    return new node_t{nonterminal_label, {}, {}};
+}
+
 /* parser:
  * Auxiliary parser function. Retrieves the first token, invokes program(),
  * and verifies EOFtk upon successful parsing.
