@@ -80,11 +80,13 @@ int main(int argc, char* argv[]) {
 	}
 
     // call parser() to build tree
-    parser(inputFile);
-
-    // call testTree() to display with preorder traversal
+    node_t* root = parser(inputFile);
 
     inputFile.close();
+    
+    // call testTree() to display with preorder traversal
+    testTree(root);
+
     
     return 0;
 }

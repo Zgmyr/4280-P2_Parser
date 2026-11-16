@@ -170,7 +170,6 @@ static node_t* vars(ifstream& inputFile) {
         parserError(tk, PERCENTtk);
 
     // consume and get next token from scanner
-    p->tokens.push_back(tk);
     tk = scanner(inputFile);
     
     // predict next token 'integer'
@@ -484,7 +483,6 @@ static node_t* assign(ifstream& inputFile) {
         parserError(tk, EQtk);
     
     // consume and get next token from scanner
-    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // process <exp>
@@ -675,10 +673,51 @@ static node_t* R(ifstream& inputFile) {
 /* PARSE TREE INTERFACE (used by main.cpp for displaying parse tree) */
 
 
-// WIP: display parse tree with preorder traversal
-// each node should print on separate line, using indentations as with P0.
-// format with node label followed by stored tokens, call children left-to-right
-void testTree() {
+/* testTree:
+ * Displays the parse tree using preorder traversal.
+ * Prints each node's label and stored tokens with indentation by depth,
+ * then recursively processes its children from left to right.
+ */
+void testTree(node_t* root, int level) {
+    if (level == 0)
+        cout << "Parse Tree (Preorder):\n";
     
+    // base case, end of subtree
+    if (root == nullptr)
+        return;
+    
+    // print label indented with level*2 white space
+    cout << string(level * 2, ' ') << root->label << " ";
+
+    // print corresponding node tokens
+    for (const auto& token : root->tokens) {
+        cout << token.tokenInstance << " ";
+    }
+
+    cout << "\n";
+
+    // recursive cases, traverse subtrees left-right
+    for (auto child : root->children) {
+        testTree(child, level + 1);
+    }
+
     return;
+}
+
+/* destroyTree:
+ * Recursively deallocates the parse tree using postorder traversal,
+ * deleting each node after its children.
+ */
+void destroyTree(node_t* root) {
+    // base case, end of subtree
+    if (root == nullptr)
+        return;
+    
+    // destroy subtrees left-right
+    for (auto child : root->children) {
+        destroyTree(child);
+    }
+        
+    // delete current node after destroying its children
+    delete root;
 }

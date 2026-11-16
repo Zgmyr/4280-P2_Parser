@@ -28,6 +28,8 @@ struct node_t {
 node_t* parser(std::ifstream&);
 
 // display parse tree using preorder traversal
-void testTree();
+void testTree(node_t*, int level = 0);
+
+void destroyTree(node_t*);
 
 #endif
