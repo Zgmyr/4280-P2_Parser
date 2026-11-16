@@ -25,7 +25,7 @@ struct node_t {
 };
 
 // recursive-descent parser, returns root of parse tree
-void parser(std::ifstream&);
+node_t* parser(std::ifstream&);
 
 // display parse tree using preorder traversal
 void testTree();

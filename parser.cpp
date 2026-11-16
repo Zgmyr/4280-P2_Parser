@@ -38,21 +38,21 @@ using namespace std;
 // current token from scanner
 static Token tk;
 
-static void program(ifstream&);
-static void vars(ifstream&);
-static void block(ifstream&);
-static void stats(ifstream&);
-static void stat(ifstream&);
-static void in(ifstream&);
-static void out(ifstream&);
-static void cond(ifstream&);
-static void iter(ifstream&);
-static void assign(ifstream&);
-static void rel(ifstream&);
-static void exp(ifstream&);
-static void M(ifstream&);
-static void N(ifstream&);
-static void R(ifstream&);
+static node_t* program(ifstream&);
+static node_t* vars(ifstream&);
+static node_t* block(ifstream&);
+static node_t* stats(ifstream&);
+static node_t* stat(ifstream&);
+static node_t* in(ifstream&);
+static node_t* out(ifstream&);
+static node_t* cond(ifstream&);
+static node_t* iter(ifstream&);
+static node_t* assign(ifstream&);
+static node_t* rel(ifstream&);
+static node_t* exp(ifstream&);
+static node_t* M(ifstream&);
+static node_t* N(ifstream&);
+static node_t* R(ifstream&);
 
 /* parserError:
  * Reports a syntax error when a single TokenID is expected.
@@ -107,12 +107,12 @@ static node_t* getNode(const string& nonterminal_label) {
  * Auxiliary parser function. Retrieves the first token, invokes program(),
  * and verifies EOFtk upon successful parsing.
  */
-void parser(ifstream& inputFile) {
+node_t* parser(ifstream& inputFile) {
     // get the first token from scanner
     tk = scanner(inputFile);
 
     // call the first nonterminal
-    program(inputFile);
+    node_t* root = program(inputFile);
 
     // expect EOFtk after parsing
     if (tk.tokenID != EOFtk)
@@ -121,10 +121,8 @@ void parser(ifstream& inputFile) {
     // done, explicit return
     cout << "parser OK\n";
     
-    cout << "DEBUG: last token = '" << tk.tokenInstance << "' ("
-        << tokenName(tk.tokenID) << ")\n";
-    
-    return;
+    // return parse tree root
+    return root;
 }
 
 
@@ -135,15 +133,17 @@ void parser(ifstream& inputFile) {
  * Implements <program> -> <vars> <block>.
  * FIRST(<program>) = {IDtk, GOtk}
  */
-static void program(ifstream& inputFile) {
+static node_t* program(ifstream& inputFile) {
+    node_t* p = getNode("program");
+    
     // process <vars>
-    vars(inputFile);
+    p->children.push_back(vars(inputFile));
 
     // process <block>
-    block(inputFile);
+    p->children.push_back(block(inputFile));
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* vars:
@@ -151,16 +151,18 @@ static void program(ifstream& inputFile) {
  * FIRST(empty) = {empty}
  * FIRST(identifier % integer <vars>) = {IDtk}
  */
-static void vars(ifstream& inputFile) {
+static node_t* vars(ifstream& inputFile) {
     // predict <vars> -> empty
     if (tk.tokenID != IDtk) {
-        // emtpy production, explicit return
-        return;
+        // emtpy production, returns null
+        return nullptr;
     }
 
     // else, predict <vars> -> identifier % integer <vars>
-    
+    node_t* p = getNode("vars");
+
     // consume IDtk, get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // predict next token '%'
@@ -168,6 +170,7 @@ static void vars(ifstream& inputFile) {
         parserError(tk, PERCENTtk);
 
     // consume and get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
     
     // predict next token 'integer'
@@ -175,20 +178,23 @@ static void vars(ifstream& inputFile) {
         parserError(tk, INTtk);
     
     // consume and get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // process <vars>
-    vars(inputFile);
+    p->children.push_back(vars(inputFile));
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* block:
  * Implements <block> -> go <vars> <stats> og
  * FIRST(<block>) = {GOtk}
  */
-static void block(ifstream& inputFile) {
+static node_t* block(ifstream& inputFile) {
+    node_t* p = getNode("block");
+    
     // predict next token 'go'
     if (tk.tokenID != GOtk)
         parserError(tk, GOtk);
@@ -197,10 +203,10 @@ static void block(ifstream& inputFile) {
     tk = scanner(inputFile);
     
     // process <vars>
-    vars(inputFile);
+    p->children.push_back(vars(inputFile));
 
     // process <stats>
-    stats(inputFile);
+    p->children.push_back(stats(inputFile));
 
     // predict next token 'og'
     if (tk.tokenID != OGtk)
@@ -210,16 +216,18 @@ static void block(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* stats:
  * Implements <stats> -> <stat> | <stat> ; <stats>, using implicit left factoring
  * FIRST(<stats>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
  */
-static void stats(ifstream& inputFile) {
+static node_t* stats(ifstream& inputFile) {
+    node_t* p = getNode("stats");
+
     // process <stat>
-    stat(inputFile);
+    p->children.push_back(stat(inputFile));
 
     // predict <stats> -> <stat> ; <stats>
     if (tk.tokenID == SEMICOLtk) {
@@ -227,69 +235,71 @@ static void stats(ifstream& inputFile) {
         tk = scanner(inputFile);
 
         // process <stats>
-        stats(inputFile);
+        p->children.push_back(stats(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
     
     // done on <stats> -> <stat>, explicit return
-    return;
+    return p;
 }
 
 /* stat:
  * Implements <stat> -> <in> | <out> | <block> | <cond> | <iter> | <assign>
  * FIRST(<stat>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
  */
-static void stat(ifstream& inputFile) {
+static node_t* stat(ifstream& inputFile) {
+    node_t* p = getNode("stat");
+
     switch (tk.tokenID) {
         // predict <stat> -> <in>
         case INtk:
             // process <in>
-            in(inputFile);
+            p->children.push_back(in(inputFile));
             
             // done, explicit return
-            return;
+            return p;
 
         // predict <stat> -> <out>
         case OUTtk:
             // process <out>
-            out(inputFile);
+            p->children.push_back(out(inputFile));
 
             // done, explicit return
-            return;
+            return p;
             
         // predict <stat> -> <block>
         case GOtk:
             // process <block>
-            block(inputFile);
+            p->children.push_back(block(inputFile));
             
             // done, explicit return
-            return;
+            return p;
             
         // predict <stat> -> <cond>
         case IFtk:
             // process <cond>
-            cond(inputFile);
+            p->children.push_back(cond(inputFile));
 
             // done, explicit return
-            return;
+            return p;
             
         // predict <stat> -> <iter>
         case LOOPtk:
             // process <iter>
-            iter(inputFile);
+            p->children.push_back(iter(inputFile));
             
             // done, explicit return
-            return;
+            return p;
             
         // predict <stat> -> <assign>
         case VARtk:
             // process <assign>
-            assign(inputFile);
+            p->children.push_back(assign(inputFile));
             
             // done, explicit return
-            return;
+            return p;
             
         
         // syntax error for no match, terminate program
@@ -302,7 +312,9 @@ static void stat(ifstream& inputFile) {
  * Implements <in> -> in identifier
  * FIRST(<in>) = {INtk}
  */
-static void in(ifstream& inputFile) {
+static node_t* in(ifstream& inputFile) {
+    node_t* p = getNode("in");
+    
     // predict next token 'in'
     if (tk.tokenID != INtk)
         parserError(tk, INtk);
@@ -315,17 +327,20 @@ static void in(ifstream& inputFile) {
         parserError(tk, IDtk);
     
     // consume and get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* out:
  * Implements <out> -> out <exp>
  * FIRST(<out>) = {OUTtk}
  */
-static void out(ifstream& inputFile) {
+static node_t* out(ifstream& inputFile) {
+    node_t* p = getNode("out");
+    
     // predict next token 'out'
     if (tk.tokenID != OUTtk)
         parserError(tk, OUTtk);
@@ -334,17 +349,19 @@ static void out(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* cond:
  * Implements <cond> -> if ( <exp> <rel> <exp> ) <stat> fi
  * FIRST(<cond>) = {IFtk}
  */
-static void cond(ifstream& inputFile) {
+static node_t* cond(ifstream& inputFile) {
+    node_t* p = getNode("cond");
+    
     // predict next token 'if'
     if (tk.tokenID != IFtk)
         parserError(tk, IFtk);
@@ -360,13 +377,13 @@ static void cond(ifstream& inputFile) {
     tk = scanner(inputFile);
     
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
     
     // proces <rel>
-    rel(inputFile);
+    p->children.push_back(rel(inputFile));
     
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
     
     // predict next token ')'
     if (tk.tokenID != RPARENtk)
@@ -376,7 +393,7 @@ static void cond(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // process <stat>
-    stat(inputFile);
+    p->children.push_back(stat(inputFile));
 
     // predict next token 'fi'
     if (tk.tokenID != FItk)
@@ -386,14 +403,16 @@ static void cond(ifstream& inputFile) {
     tk = scanner(inputFile);
     
     // done, explicit return
-    return;
+    return p;
 }
 
 /* iter:
  * Implements <iter> -> loop <stat> ( <exp> <rel> <exp> ) pool
  * FIRST(<iter>) = {LOOPtk}
  */
-static void iter(ifstream& inputFile) {
+static node_t* iter(ifstream& inputFile) {
+    node_t* p = getNode("iter");
+
     // predict next token 'loop'
     if (tk.tokenID != LOOPtk)
         parserError(tk, LOOPtk);
@@ -402,7 +421,7 @@ static void iter(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // process <stat>
-    stat(inputFile);
+    p->children.push_back(stat(inputFile));
 
     // predict next token '('
     if (tk.tokenID != LPARENtk)
@@ -412,13 +431,13 @@ static void iter(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
 
     // process <rel>
-    rel(inputFile);
+    p->children.push_back(rel(inputFile));
 
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
 
     // predict next token ')'
     if (tk.tokenID != RPARENtk)
@@ -435,14 +454,16 @@ static void iter(ifstream& inputFile) {
     tk = scanner(inputFile);
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* assign:
  * Implements <assign> -> var identifier = <exp>
  * FIRST(<assign>) = {VARtk}
  */
-static void assign(ifstream& inputFile) {
+static node_t* assign(ifstream& inputFile) {
+    node_t* p = getNode("assign");
+    
     // predict next token 'var'
     if (tk.tokenID != VARtk)
         parserError(tk, VARtk);
@@ -455,6 +476,7 @@ static void assign(ifstream& inputFile) {
         parserError(tk, IDtk);
     
     // consume and get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // predict next token '='
@@ -462,68 +484,47 @@ static void assign(ifstream& inputFile) {
         parserError(tk, EQtk);
     
     // consume and get next token from scanner
+    p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
     // process <exp>
-    exp(inputFile);
+    p->children.push_back(exp(inputFile));
 
     // done, explicit return
-    return;
+    return p;
 }
 
 /* rel:
  * Implements <rel> -> .le | .lt | .ge | .gt | == | !=
  * FIRST(<rel>) = {LEtk, LTtk, GEtk, GTtk, EQEQtk, NEQtk}
  */
-static void rel(ifstream& inputFile) {
+static node_t* rel(ifstream& inputFile) {
+    node_t* p = getNode("rel");
+    
     switch (tk.tokenID) {
         // predict <rel> -> .le
         case LEtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
-
-            // done, explicit return
-            return;
             
         // predict <rel> -> .lt
         case LTtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
-
-            // done, explicit return
-            return;
             
         // predict <rel> -> .ge
         case GEtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
-
-            // done, explicit return
-            return;
             
         // predict <rel> -> .gt
         case GTtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
-
-            // done, explicit return
-            return;
         
         // predict <rel> -> ==
         case EQEQtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
 
-            // done, explicit return
-            return;
-            
         // predict <rel> -> !=
         case NEQtk:
             // consume and get next token from scanner
+            p->tokens.push_back(tk);
             tk = scanner(inputFile);
 
             // done, explicit return
-            return;
+            return p;
         
         // syntax error for no match, terminate program
         default:
@@ -535,84 +536,94 @@ static void rel(ifstream& inputFile) {
  * Implements <exp> -> <M> * <exp> | <M>
  * FIRST(<exp>) = {MINUStk, LPARENtk, IDtk, INTtk}
  */
-static void exp(ifstream& inputFile) {
+static node_t* exp(ifstream& inputFile) {
+    node_t* p = getNode("exp");
+
     // process <M>
-    M(inputFile);
+    p->children.push_back(M(inputFile));
 
     // predict <exp> -> <M> * <exp>
     if (tk.tokenID == ASTERISKtk) {
         // consume and get next token from scanner
+        p->tokens.push_back(tk);
         tk = scanner(inputFile);
 
         // process <exp>
-        exp(inputFile);
+        p->children.push_back(exp(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
 
     // done on <exp> -> <M>, explicit return
-    return;
+    return p;
 }
 
 /* M:
  * Implements <M> -> <N> + <M> | <N> - <M> | <N>
  * FIRST(<M>) = {MINUStk, LPARENtk, IDtk, INTtk}
  */
-static void M(ifstream& inputFile) {
+static node_t* M(ifstream& inputFile) {
+    node_t* p = getNode("M");
+
     // process <N>
-    N(inputFile);
+    p->children.push_back(N(inputFile));
 
     // predict <M> -> <N> + <M>
     if (tk.tokenID == PLUStk) {
         // consume and get next token from scanner
+        p->tokens.push_back(tk);
         tk = scanner(inputFile);
 
         // process <M>
-        M(inputFile);
+        p->children.push_back(M(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
     // predict <M> -> <N> - <M>
     else if (tk.tokenID == MINUStk) {
         // consume and get next token from scanner
+        p->tokens.push_back(tk);
         tk = scanner(inputFile);
 
         // process <M>
-        M(inputFile);
+        p->children.push_back(M(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
     
     // done on <M> -> <N>, explicit return
-    return;
+    return p;
 }
 
 /* N:
  * Implements <N> -> - <N> | <R>
  * FIRST(<N>) = {MINUStk, LPARENtk, IDtk, INTtk}
  */
-static void N(ifstream& inputFile) {
+static node_t* N(ifstream& inputFile) {
+    node_t* p = getNode("N");
+    
     // predict <N> -> - <N>
     if (tk.tokenID == MINUStk) {
         // consume and get next token from scanner
+        p->tokens.push_back(tk);
         tk = scanner(inputFile);
 
         // process <N>
-        N(inputFile);
+        p->children.push_back(N(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
     // predict <N> -> <R>
     else {
         // process <R>
-        R(inputFile);
+        p->children.push_back(R(inputFile));
 
         // done, explicit return
-        return;
+        return p;
     }
 }
 
@@ -620,7 +631,9 @@ static void N(ifstream& inputFile) {
  * Implements <R> -> ( <exp> ) | identifier | integer
  * FIRST(<R>) = {LPARENtk, IDtk, INTtk}
  */
-static void R(ifstream& inputFile) {
+static node_t* R(ifstream& inputFile) {
+    node_t* p = getNode("R");
+    
     switch (tk.tokenID) {
         // predict <R> -> ( <exp> )
         case LPARENtk:
@@ -628,7 +641,7 @@ static void R(ifstream& inputFile) {
             tk = scanner(inputFile);
     
             // process <exp>
-            exp(inputFile);
+            p->children.push_back(exp(inputFile));
     
             // predict next token ')'
             if (tk.tokenID != RPARENtk)
@@ -638,23 +651,19 @@ static void R(ifstream& inputFile) {
             tk = scanner(inputFile);
     
             // done, explicit return
-            return;
+            return p;
             
         // predict <R> -> identifier
         case IDtk:
-            // consume and get next token from scanner
-            tk = scanner(inputFile);
-    
-            // done, explicit return
-            return;
         
         // predict <R> -> integer
         case INTtk:
             // consume and get next token from scanner
+            p->tokens.push_back(tk);
             tk = scanner(inputFile);
     
             // done, explicit return
-            return;
+            return p;
          
         // syntax error for no match, terminate program
         default:
@@ -670,6 +679,6 @@ static void R(ifstream& inputFile) {
 // each node should print on separate line, using indentations as with P0.
 // format with node label followed by stored tokens, call children left-to-right
 void testTree() {
-
+    
     return;
 }
