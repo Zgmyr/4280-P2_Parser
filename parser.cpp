@@ -1,19 +1,27 @@
 /*
+ * parser.cpp
+ * Zachary Gmyr
+ * CMP SCI 4280 - Program Translation Project (P2)
+ * 11/15/2026
+ * 
+ * Implements the recursive-descent parser using project two's BNF grammar.
+ * Validates token sequences from the scanner, constructs a parse tree,
+ * and provides functions for preorder traversal and tree deallocation.
  *
  *  ORIGINAL GRAMMAR:
  *     <program> -> <vars> <block>
  *     <vars>    -> empty | identifier % integer <vars>
  *     <block>   -> go <vars> <stats> og
  *     <stats>   -> <stat> | <stat> ; <stats>
- *   ! <stat>    -> <in> | <out> | <block> | <cond> | <iter> | <assign>
+ *     <stat>    -> <in> | <out> | <block> | <cond> | <iter> | <assign>
  *     <in>      -> in identifier
  *     <out>     -> out <exp>
  *     <cond>    -> if (<exp> <rel> <exp>) <stat> fi
  *     <iter>    -> loop <stat> (<exp> <rel> <exp>) pool
  *     <assign>  -> var identifier = <exp>
  *     <rel>     -> .le | .lt | .ge | .gt | == | !=
- *   ! <exp>     -> <M> * <exp> | <M>
- *   ! <M>       -> <N> + <M> | <N> - <M> | <N>
+ *     <exp>     -> <M> * <exp> | <M>
+ *     <M>       -> <N> + <M> | <N> - <M> | <N>
  *     <N>       -> - <N> | <R>
  *     <R>       -> (<exp>) | identifier | integer
  * 
@@ -25,10 +33,14 @@
  *     <M>     -> <N> <Z>
  *     <Z>     -> empty | + <M> | - <M>
  * 
+ * Common prefixes are handled using implicit left factoring
+ * rather than implementing the additional nonterminal functions.
  */
 
 #include "parser.h"
 #include "scanner.h"
+#include <iostream>
+#include <string>
 #include <cstdlib>
 #include <vector>
 
@@ -55,9 +67,8 @@ static node_t* N(ifstream&);
 static node_t* R(ifstream&);
 
 /* parserError:
- * Reports a syntax error when a single TokenID is expected.
- * Displays the received token's class, instance, and line number,
- * along with the expected TokenID, then terminates execution.
+ * Reports a syntax error for a received token and one expected TokenID.
+ * Displays token details and line number, then terminates execution.
  */
 static void parserError(Token tk, TokenID expectedTk) {
 
@@ -70,9 +81,8 @@ static void parserError(Token tk, TokenID expectedTk) {
 }
 
 /* parserError:
- * Overload for syntax errors where multiple TokenIDs are expected.
- * Displays the received token's class, instance, and line number,
- * followed by all expected TokenIDs, then terminates execution.
+ * Overload accepting a vector of expected TokenIDs.
+ * Displays the received token and all expected tokens, then terminates execution.
  */
 static void parserError(Token tk, const vector<TokenID>& expectedTks) {
 
@@ -104,8 +114,8 @@ static node_t* getNode(const string& nonterminal_label) {
 }
 
 /* parser:
- * Auxiliary parser function. Retrieves the first token, invokes program(),
- * and verifies EOFtk upon successful parsing.
+ * Auxiliary parser function. Reads tokens from inputFile, invokes program(),
+ * and verifies EOFtk before returning the parse-tree root.
  */
 node_t* parser(ifstream& inputFile) {
     // get the first token from scanner
@@ -127,11 +137,14 @@ node_t* parser(ifstream& inputFile) {
 
 
 /* NONTERMINAL FUNCTIONS */
+// store identifiers, integers, and semantic operators in parse-tree nodes.
+// discard structural tokens & omit nodes for empty productions.
 
 
 /* program:
  * Implements <program> -> <vars> <block>.
  * FIRST(<program>) = {IDtk, GOtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* program(ifstream& inputFile) {
     node_t* p = getNode("program");
@@ -150,18 +163,19 @@ static node_t* program(ifstream& inputFile) {
  * Implements <vars> -> empty | identifier % integer <vars>.
  * FIRST(empty) = {empty}
  * FIRST(identifier % integer <vars>) = {IDtk}
+ * Uses inputFile for scanning; returns the subtree root or nullptr if empty.
  */
 static node_t* vars(ifstream& inputFile) {
     // predict <vars> -> empty
     if (tk.tokenID != IDtk) {
-        // emtpy production, returns null
+        // empty production, returns null
         return nullptr;
     }
 
     // else, predict <vars> -> identifier % integer <vars>
     node_t* p = getNode("vars");
 
-    // consume IDtk, get next token from scanner
+    // store identifier before consuming token & advancing scanner
     p->tokens.push_back(tk);
     tk = scanner(inputFile);
 
@@ -190,6 +204,7 @@ static node_t* vars(ifstream& inputFile) {
 /* block:
  * Implements <block> -> go <vars> <stats> og
  * FIRST(<block>) = {GOtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* block(ifstream& inputFile) {
     node_t* p = getNode("block");
@@ -221,6 +236,7 @@ static node_t* block(ifstream& inputFile) {
 /* stats:
  * Implements <stats> -> <stat> | <stat> ; <stats>, using implicit left factoring
  * FIRST(<stats>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* stats(ifstream& inputFile) {
     node_t* p = getNode("stats");
@@ -247,6 +263,7 @@ static node_t* stats(ifstream& inputFile) {
 /* stat:
  * Implements <stat> -> <in> | <out> | <block> | <cond> | <iter> | <assign>
  * FIRST(<stat>) = {INtk, OUTtk, GOtk, IFtk, LOOPtk, VARtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* stat(ifstream& inputFile) {
     node_t* p = getNode("stat");
@@ -310,6 +327,7 @@ static node_t* stat(ifstream& inputFile) {
 /* in:
  * Implements <in> -> in identifier
  * FIRST(<in>) = {INtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* in(ifstream& inputFile) {
     node_t* p = getNode("in");
@@ -336,6 +354,7 @@ static node_t* in(ifstream& inputFile) {
 /* out:
  * Implements <out> -> out <exp>
  * FIRST(<out>) = {OUTtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* out(ifstream& inputFile) {
     node_t* p = getNode("out");
@@ -357,6 +376,7 @@ static node_t* out(ifstream& inputFile) {
 /* cond:
  * Implements <cond> -> if ( <exp> <rel> <exp> ) <stat> fi
  * FIRST(<cond>) = {IFtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* cond(ifstream& inputFile) {
     node_t* p = getNode("cond");
@@ -378,7 +398,7 @@ static node_t* cond(ifstream& inputFile) {
     // process <exp>
     p->children.push_back(exp(inputFile));
     
-    // proces <rel>
+    // process <rel>
     p->children.push_back(rel(inputFile));
     
     // process <exp>
@@ -408,6 +428,7 @@ static node_t* cond(ifstream& inputFile) {
 /* iter:
  * Implements <iter> -> loop <stat> ( <exp> <rel> <exp> ) pool
  * FIRST(<iter>) = {LOOPtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* iter(ifstream& inputFile) {
     node_t* p = getNode("iter");
@@ -459,6 +480,7 @@ static node_t* iter(ifstream& inputFile) {
 /* assign:
  * Implements <assign> -> var identifier = <exp>
  * FIRST(<assign>) = {VARtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* assign(ifstream& inputFile) {
     node_t* p = getNode("assign");
@@ -495,6 +517,7 @@ static node_t* assign(ifstream& inputFile) {
 /* rel:
  * Implements <rel> -> .le | .lt | .ge | .gt | == | !=
  * FIRST(<rel>) = {LEtk, LTtk, GEtk, GTtk, EQEQtk, NEQtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* rel(ifstream& inputFile) {
     node_t* p = getNode("rel");
@@ -533,6 +556,7 @@ static node_t* rel(ifstream& inputFile) {
 /* exp:
  * Implements <exp> -> <M> * <exp> | <M>
  * FIRST(<exp>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* exp(ifstream& inputFile) {
     node_t* p = getNode("exp");
@@ -560,6 +584,7 @@ static node_t* exp(ifstream& inputFile) {
 /* M:
  * Implements <M> -> <N> + <M> | <N> - <M> | <N>
  * FIRST(<M>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* M(ifstream& inputFile) {
     node_t* p = getNode("M");
@@ -599,6 +624,7 @@ static node_t* M(ifstream& inputFile) {
 /* N:
  * Implements <N> -> - <N> | <R>
  * FIRST(<N>) = {MINUStk, LPARENtk, IDtk, INTtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* N(ifstream& inputFile) {
     node_t* p = getNode("N");
@@ -628,6 +654,7 @@ static node_t* N(ifstream& inputFile) {
 /* R:
  * Implements <R> -> ( <exp> ) | identifier | integer
  * FIRST(<R>) = {LPARENtk, IDtk, INTtk}
+ * Uses inputFile for scanning; returns the subtree root.
  */
 static node_t* R(ifstream& inputFile) {
     node_t* p = getNode("R");
@@ -674,9 +701,9 @@ static node_t* R(ifstream& inputFile) {
 
 
 /* testTree:
- * Displays the parse tree using preorder traversal.
- * Prints each node's label and stored tokens with indentation by depth,
- * then recursively processes its children from left to right.
+ * Displays the parse tree in preorder, starting at root.
+ * Prints each node's label and tokens, indented by level,
+ * then recursively traverses its children from left to right.
  */
 void testTree(node_t* root, int level) {
     if (level == 0)

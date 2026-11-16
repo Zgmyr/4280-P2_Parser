@@ -10,6 +10,12 @@
  */
 
 #include "scanner.h"
+#include <iostream>
+#include <string>
+#include <utility>
+#include <cstdio>
+#include <cstdlib>
+
 
 using namespace std;
 

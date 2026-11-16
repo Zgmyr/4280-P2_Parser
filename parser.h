@@ -2,11 +2,11 @@
  * parser.h
  * Zachary Gmyr
  * CMP SCI 4280 - Program Translation Project (P2)
- * 11/14/2026
+ * 11/15/2026
  *
  * Declares the public interface for the recursive-descent parser,
- * including the parse-tree node structure and functions for parsing
- * input and displaying the generated tree.
+ * including the parse-tree node structure and functions for parsing,
+ * displaying, and deallocating the generated tree.
  */
 
 #ifndef PARSER_H
@@ -27,9 +27,10 @@ struct node_t {
 // recursive-descent parser, returns root of parse tree
 node_t* parser(std::ifstream&);
 
-// display parse tree using preorder traversal
+// display parse tree using preorder traversal, indented by depth
 void testTree(node_t*, int level = 0);
 
+// recursively deallocates parse tree nodes
 void destroyTree(node_t*);
 
 #endif

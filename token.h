@@ -5,8 +5,8 @@
  * 10/24/2026
  *
  * Defines the TokenID enumeration for recognized token classes, the Token structure
- * containing a token's class, instance, and line number, and the function interface
- * for retrieving readable token names.
+ * for storing token information, and the function interface for retrieving readable
+ * token names.
  */
 
 #ifndef TOKEN_H

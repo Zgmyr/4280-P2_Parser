@@ -1,44 +1,44 @@
 /**
  * main.cpp
  * Zachary Gmyr
- * CMP SCI 4280 - Program Translation Project (P1)
+ * CMP SCI 4280 - Program Translation Project (P2)
  * start date: 10/16/2026
- * last modified: 10/24/2026
+ * last modified: 11/15/2026
  * 
- * Main driver for P1. Handles three invocation methods:
- *   1. P1                  - Reads input from keyboard (standard input).
- *   2. P1 < input.fs26s2   - Reads redirected standard input.
- *   3. P1 input            - Opens input.fs26s2 using the base filename argument.
+ * Main driver for P2. Handles three invocation methods:
+ *   1. P2                  - Reads input from keyboard (standard input).
+ *   2. P2 < input.fs26s2   - Reads redirected standard input.
+ *   3. P2 input            - Opens input.fs26s2 using the base filename argument.
  *
  * For standard input, characters are saved to a temporary file (tmp_input.fs26s2)
  * before processing. When a filename argument is provided, the '.fs26s2' extension
  * is appended automatically.
  *
- * Validates input arguments and file access, then calls testScanner() to
- * recognize and display tokens with their classes, instances, and line numbers.
+ * Validates input arguments and file access, invokes the recursive-descent parser
+ * to construct a parse tree, displays the tree using preorder traversal, and
+ * deallocates the tree before exiting.
  */
 
 #include <iostream>
 #include <string>
 #include <fstream>
 #include <cstdlib>
-#include "scanner.h"
 #include "parser.h"
 
 using namespace std;
 
 int main(int argc, char* argv[]) {
 
-    // store program input as a file to be read by the scanner
+    // input stream used by the scanner and parser
     ifstream inputFile;
     
 	// validate argument count
 	if (argc > 2) {
-        cout << "ERROR: too many arguments were passed to P1; 0 or 1 arguments are expected" << endl;
+        cout << "ERROR: too many arguments were passed to P2; 0 or 1 arguments are expected" << endl;
         exit(1);
     }
 	
-	// handle one of 3 valid P1 invocations (keyboard / redirection / file argument)
+	// handle one of 3 valid P2 invocations (keyboard / redirection / file argument)
 	if (argc == 1) {
         // read from standard input (keyboard or redirection)
 		
@@ -79,14 +79,16 @@ int main(int argc, char* argv[]) {
         }
 	}
 
-    // call parser() to build tree
+    // parse input and construct parse tree
     node_t* root = parser(inputFile);
 
     inputFile.close();
-    
-    // call testTree() to display with preorder traversal
+
+    // display parse tree using preorder traversal
     testTree(root);
 
+    // free dynamically allocated parse tree nodes
+    destroyTree(root);
     
     return 0;
 }

@@ -1,10 +1,20 @@
+/*
+ * token.cpp
+ * Zachary Gmyr
+ * CMP SCI 4280 - Program Translation Project (P2)
+ * 11/15/2026
+ *
+ * Implements the tokenName() function for converting TokenID
+ * enumeration values into readable string names.
+ */
+
 #include "token.h"
 
 using namespace std;
 
 /* tokenName:
- * Helper function used to look up a given TokenID,
- * returns corresponding string name of id.
+ * Converts the given TokenID to its corresponding string name.
+ * Returns "UNKNOWNtk" if the TokenID is not recognized.
  */
 string tokenName(TokenID id) {
 
@@ -79,7 +89,7 @@ string tokenName(TokenID id) {
         case RBRACKETtk:
             return "RBRACKETtk";
         default:
-            // token should be recognized by the above 33 cases
+            // fallback for an unrecognized TokenID
             return "UNKNOWNtk";
     }
 }
